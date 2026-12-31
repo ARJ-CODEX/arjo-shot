@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ARJO Shot</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="Open menu" title="Menu">&#9776;</button>
+  <img class="brand-icon" src="icon-192.png" alt="">
+  <div class="brand">
+    <h1>ARJO Shot</h1>
+    <p id="docInfo">No image yet — capture or import one.</p>
+  </div>
+  <div class="top-actions">
+    <button id="captureBtn" class="btn primary" type="button">Capture</button>
+    <button id="importBtn" class="btn" type="button">Import</button>
+    <button id="pasteBtn" class="btn" type="button">Paste</button>
+    <button id="undoBtn" class="btn" type="button" disabled>Undo</button>
+    <button id="redoBtn" class="btn" type="button" disabled>Redo</button>
+    <button id="copyBtn" class="btn" type="button" disabled>Copy</button>
+    <button id="saveBtn" class="btn primary" type="button" disabled>Save PNG</button>
+  </div>
+</header>
+
+<div class="optionsbar" aria-label="Tool options">
+  <label>Colour <input id="colorInput" type="color" value="#e30613"></label>
+  <label>Width <input id="widthInput" type="range" min="1" max="40" value="4"><span id="widthVal">4</span></label>
+  <label>Text size <input id="fontInput" type="range" min="10" max="120" value="28"><span id="fontVal">28</span></label>
+  <label>Pixel block <input id="pixelInput" type="range" min="4" max="64" value="14"><span id="pixelVal">14</span></label>
+  <label class="check"><input id="fillInput" type="checkbox"> Fill shapes</label>
+  <span class="spacer"></span>
+  <div class="zoom" aria-label="Zoom">
+    <button id="zoomOut" class="btn small" type="button" aria-label="Zoom out">−</button>
+    <button id="zoomFit" class="btn small" type="button">Fit</button>
+    <button id="zoom100" class="btn small" type="button">100%</button>
+    <button id="zoomIn" class="btn small" type="button" aria-label="Zoom in">+</button>
+    <span id="zoomVal">100%</span>
+  </div>
+</div>
+
+<main class="layout">
+  <nav class="toolbar" aria-label="Annotation tools">
+    <button type="button" data-tool="pen" title="Pen (P)">Pen</button>
+    <button type="button" data-tool="line" title="Line (L)">Line</button>
+    <button type="button" data-tool="rect" title="Rectangle (R)">Rect</button>
+    <button type="button" data-tool="ellipse" title="Ellipse (E)">Ellipse</button>
+    <button type="button" data-tool="arrow" title="Arrow (A)">Arrow</button>
+    <button type="button" data-tool="text" title="Text (T)">Text</button>
+    <button type="button" data-tool="blur" title="Blur region (B)">Blur</button>
+    <button type="button" data-tool="pixelate" title="Pixelate region (X)">Pixelate</button>
+    <button type="button" data-tool="number" title="Number badge (N)">Number</button>
+    <button type="button" data-tool="crop" title="Crop (C)">Crop</button>
+    <hr>
+    <button id="deleteLastBtn" type="button" title="Remove last annotation (Delete)">Remove last</button>
+    <button id="clearBtn" type="button" title="Remove all annotations">Clear all</button>
+  </nav>
+
+  <section class="stage-wrap" id="stageWrap" aria-label="Image canvas">
+    <div class="stage-inner" id="stageInner">
+      <canvas id="stage" width="960" height="600"></canvas>
+      <div id="emptyState" class="empty">
+        <h2>Capture. Mark it up. Share it.</h2>
+        <p>Press <strong>Capture</strong> to grab a screen or window, <strong>Import</strong> to open an image,
+           or paste one from the clipboard. Then annotate with pen, shapes, arrows, text,
+           numbered steps, blur and pixelate — all on this computer.</p>
+      </div>
+      <textarea id="textEditor" class="text-editor" rows="2" maxlength="500" hidden
+        aria-label="Annotation text" placeholder="Type, then press Enter"></textarea>
+    </div>
+    <div id="cropBar" class="crop-bar" hidden>
+      <span id="cropInfo">Drag on the image to choose the crop area.</span>
+      <button id="cropApply" class="btn primary small" type="button" disabled>Apply crop</button>
+      <button id="cropCancel" class="btn small" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="Panels">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="history" aria-selected="true">History</button>
+      <button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+      <button type="button" role="tab" data-tab="guide" aria-selected="false">Guide</button>
+    </div>
+    <section id="tab-history" class="tab-panel">
+      <div class="panel-head">
+        <h2>History</h2>
+        <button id="clearHistoryBtn" class="btn small" type="button">Clear</button>
+      </div>
+      <p class="hint" id="historyHint">Recent captures and exports appear here.</p>
+      <ul id="historyList" class="history-list"></ul>
+    </section>
+    <section id="tab-settings" class="tab-panel" hidden>
+      <h2>Settings</h2>
+      <label class="field">Starting tool
+        <select id="setTool">
+          <option value="pen">Pen</option><option value="line">Line</option>
+          <option value="rect">Rectangle</option><option value="ellipse">Ellipse</option>
+          <option value="arrow">Arrow</option><option value="text">Text</option>
+          <option value="blur">Blur</option><option value="pixelate">Pixelate</option>
+          <option value="number">Number</option><option value="crop">Crop</option>
+        </select>
+      </label>
+      <label class="field">Capture delay (ms)
+        <input id="setDelay" type="number" min="0" max="5000" step="50" value="350">
+      </label>
+      <label class="field check"><input id="setHide" type="checkbox" checked> Hide window while capturing</label>
+      <label class="field check"><input id="setConfirm" type="checkbox" checked> Confirm before clearing annotations</label>
+      <label class="field check"><input id="setHistory" type="checkbox" checked> Keep history</label>
+      <label class="field">History limit
+        <input id="setHistoryLimit" type="number" min="1" max="30" value="20">
+      </label>
+      <label class="field">Filename prefix
+        <input id="setPrefix" type="text" maxlength="40" value="ARJO-Shot">
+      </label>
+      <button id="saveSettingsBtn" class="btn primary" type="button">Save settings</button>
+      <p class="hint">Colour, width, text size and pixel block in the top bar are saved as defaults too.</p>
+    </section>
+    <section id="tab-guide" class="tab-panel" hidden>
+      <h2>Guide</h2>
+      <div id="guideBody"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="menuScrim" class="scrim" hidden></div>
+<aside id="menuDrawer" class="drawer" aria-label="Menu" hidden>
+  <div class="drawer-head">
+    <h2>ARJO Shot</h2>
+    <button id="menuClose" class="icon-btn" type="button" aria-label="Close menu">&#10005;</button>
+  </div>
+  <button class="drawer-item" id="menuCapture" type="button">Capture screen or window</button>
+  <button class="drawer-item" id="menuImport" type="button">Import image</button>
+  <button class="drawer-item" id="menuGuide" type="button">Open guide</button>
+  <button class="drawer-item" id="menuSettings" type="button">Open settings</button>
+  <p class="hint">Free screenshot and annotation for Linux. Everything stays on this computer.</p>
+  <div class="drawer-foot">
+    <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav>
+    <p class="arj-copy">© A.R.J</p>
+  </div>
+</aside>
+
+<div id="captureModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="captureTitle">
+  <div class="modal-card wide">
+    <h2 id="captureTitle">Choose what to capture</h2>
+    <p class="hint">Screens and open windows. ARJO Shot hides itself during the capture when that setting is on.</p>
+    <div id="sourceGrid" class="source-grid"></div>
+    <p id="captureError" class="error" hidden></p>
+    <div class="modal-actions">
+      <button id="captureRefresh" class="btn" type="button">Refresh</button>
+      <button id="captureCancel" class="btn" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-card">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button id="confirmNo" class="btn" type="button">Cancel</button>
+      <button id="confirmYes" class="btn primary" type="button">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="arj-footer">
+  <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav>
+  <p class="arj-copy">© A.R.J</p>
+</footer>
+
+<script src="core.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

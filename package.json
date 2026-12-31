@@ -1,0 +1,92 @@
+{
+  "author": "A.R.J",
+  "build": {
+    "appId": "com.arj.arjoshot",
+    "asar": true,
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libdrm2",
+        "libgbm1",
+        "libasound2"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "core.js",
+      "guide.js",
+      "app.js",
+      "index.html",
+      "style.css",
+      "icon-192.png",
+      "icon-512.png",
+      "arj-home.webp",
+      "arj-donate.webp",
+      "LICENSE",
+      "GUIDE.md"
+    ],
+    "linux": {
+      "artifactName": "ARJO-Shot-${version}-linux-${arch}.${ext}",
+      "category": "Graphics",
+      "description": "ARJO Shot: capture screens and windows, annotate with pen, shapes, arrows, text, numbered steps, blur and pixelate, crop, keep history, save PNG and copy to the clipboard. https://github.com/ARJ-CODEX/arjo-shot",
+      "desktop": {
+        "entry": {
+          "Categories": "Graphics;Utility;",
+          "Comment": "Screenshot capture and annotation",
+          "Keywords": "screenshot;capture;annotate;snip;markup;blur;pixelate;",
+          "Name": "ARJO Shot",
+          "StartupWMClass": "ARJO Shot"
+        }
+      },
+      "icon": "icon-512.png",
+      "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
+      "syncDesktopName": true,
+      "synopsis": "Screenshot capture and annotation for Linux.",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "deb"
+        }
+      ]
+    },
+    "productName": "ARJO Shot",
+    "afterPack": "scripts/after-pack.js"
+  },
+  "description": "ARJO Shot: free screenshot capture and annotation for Linux \u2014 screens and windows, pen, shapes, arrows, text, numbered steps, blur and pixelate, crop, history, save PNG and copy.",
+  "desktopName": "ARJO Shot",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "homepage": "https://github.com/ARJ-CODEX/arjo-shot",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "main.js",
+  "name": "arjo-shot",
+  "private": true,
+  "scripts": {
+    "dist:linux": "umask 022 && electron-builder --linux AppImage deb --x64",
+    "icons": "python3 scripts/generate-icons.py",
+    "start": "electron .",
+    "test": "node --test tests/core.test.mjs tests/static.test.mjs && python3 tests/check-icons.py",
+    "test:overflow": "node tests/overflow-check.mjs"
+  },
+  "version": "1.0.0"
+}
